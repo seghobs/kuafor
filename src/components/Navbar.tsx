@@ -120,11 +120,13 @@ const Navbar: React.FC = () => {
             left: 0,
             right: 0,
             padding: '2rem 1.25rem',
+            backgroundColor: '#0e0d0b', // Solid dark background to prevent bleed-through
             borderBottom: '1px solid var(--border-color)',
             display: 'flex',
             flexDirection: 'column',
             gap: '1.5rem',
-            zIndex: 99
+            zIndex: 99,
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5)'
           }}>
             <Link 
               href="/#hizmetler" 
