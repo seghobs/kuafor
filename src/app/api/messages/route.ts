@@ -4,7 +4,7 @@ import crypto from 'crypto';
 
 export async function GET() {
   try {
-    const messages = db.prepare('SELECT * FROM messages ORDER BY timestamp ASC').all();
+    const messages = await db.prepare('SELECT * FROM messages ORDER BY timestamp ASC').all();
     return NextResponse.json(messages);
   } catch (error) {
     console.error('API Error (GET /api/messages):', error);
@@ -24,12 +24,12 @@ export async function POST(request: Request) {
     const id = `msg-${crypto.randomUUID().substring(0, 8)}`;
     const timestamp = new Date().toISOString();
 
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO messages (id, senderId, receiverId, text, timestamp, isRead)
       VALUES (?, ?, ?, ?, ?, 0)
     `).run(id, senderId, receiverId, text.trim(), timestamp);
 
-    const newMessage = db.prepare('SELECT * FROM messages WHERE id = ?').get(id);
+    const newMessage = await db.prepare('SELECT * FROM messages WHERE id = ?').get(id);
 
     return NextResponse.json({ success: true, message: newMessage });
   } catch (error) {
@@ -47,7 +47,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Missing senderId or receiverId' }, { status: 400 });
     }
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE messages
       SET isRead = 1
       WHERE senderId = ? AND receiverId = ? AND isRead = 0

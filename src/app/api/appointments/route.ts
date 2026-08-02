@@ -3,7 +3,7 @@ import db from '@/lib/db';
 
 export async function GET() {
   try {
-    const appointments = db.prepare('SELECT * FROM appointments ORDER BY createdAt DESC').all();
+    const appointments = await db.prepare('SELECT * FROM appointments ORDER BY createdAt DESC').all();
     return NextResponse.json(appointments);
   } catch (error) {
     console.error('API Error (GET /api/appointments):', error);
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Lütfen tüm zorunlu alanları doldurun.' }, { status: 400 });
     }
 
-    const service = db.prepare('SELECT price FROM services WHERE id = ?').get(serviceId) as { price: number } | undefined;
+    const service = await db.prepare('SELECT price FROM services WHERE id = ?').get(serviceId) as { price: number } | undefined;
     if (!service) {
       return NextResponse.json({ error: 'Hizmet bulunamadı.' }, { status: 400 });
     }
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
       if (!userId || userId === 'guest') {
         return NextResponse.json({ error: 'Cüzdan ile ödeme yapmak için üye girişi yapmalısınız.' }, { status: 400 });
       }
-      const user = db.prepare('SELECT balance FROM users WHERE id = ?').get(userId) as { balance: number } | undefined;
+      const user = await db.prepare('SELECT balance FROM users WHERE id = ?').get(userId) as { balance: number } | undefined;
       if (!user) {
         return NextResponse.json({ error: 'Kullanıcı bulunamadı.' }, { status: 400 });
       }
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
       price: servicePrice
     };
 
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO appointments (id, userId, customerName, customerPhone, serviceId, stylistId, date, timeSlot, status, notes, createdAt, paymentMethod, price)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(

@@ -9,7 +9,7 @@ export async function POST(req: Request) {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
-    const user = db.prepare('SELECT id, reset_code, reset_code_expires FROM users WHERE LOWER(email) = ?').get(normalizedEmail) as { id: string; reset_code: string | null; reset_code_expires: number | null } | undefined;
+    const user = await db.prepare('SELECT id, reset_code, reset_code_expires FROM users WHERE LOWER(email) = ?').get(normalizedEmail) as { id: string; reset_code: string | null; reset_code_expires: number | null } | undefined;
 
     if (!user) {
       return NextResponse.json({ error: 'Kullanıcı bulunamadı.' }, { status: 404 });
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     }
 
     // Update password and clear reset code fields
-    db.prepare('UPDATE users SET password = ?, reset_code = NULL, reset_code_expires = NULL WHERE id = ?').run(newPassword, user.id);
+    await db.prepare('UPDATE users SET password = ?, reset_code = NULL, reset_code_expires = NULL WHERE id = ?').run(newPassword, user.id);
 
     return NextResponse.json({
       success: true,

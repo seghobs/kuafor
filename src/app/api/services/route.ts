@@ -4,7 +4,7 @@ import crypto from 'crypto';
 
 export async function GET() {
   try {
-    const services = db.prepare('SELECT * FROM services').all();
+    const services = await db.prepare('SELECT * FROM services').all();
     return NextResponse.json(services);
   } catch (error) {
     console.error('API Error (GET /api/services):', error);
@@ -23,12 +23,12 @@ export async function POST(request: Request) {
 
     const id = `s-${crypto.randomUUID().substring(0, 8)}`;
     
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO services (id, name, price, duration, category, description)
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(id, name, price, duration, category, description);
 
-    const newService = db.prepare('SELECT * FROM services WHERE id = ?').get(id);
+    const newService = await db.prepare('SELECT * FROM services WHERE id = ?').get(id);
 
     return NextResponse.json({ success: true, service: newService });
   } catch (error) {

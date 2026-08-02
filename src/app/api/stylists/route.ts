@@ -4,7 +4,7 @@ import crypto from 'crypto';
 
 export async function GET() {
   try {
-    const stylists = db.prepare('SELECT * FROM stylists').all();
+    const stylists = await db.prepare('SELECT * FROM stylists').all();
     return NextResponse.json(stylists);
   } catch (error) {
     console.error('API Error (GET /api/stylists):', error);
@@ -23,12 +23,12 @@ export async function POST(request: Request) {
 
     const id = `st-${crypto.randomUUID().substring(0, 8)}`;
 
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO stylists (id, name, specialty, rating, gradient, image)
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(id, name, specialty, parseFloat(rating), gradient, image || '');
 
-    const newStylist = db.prepare('SELECT * FROM stylists WHERE id = ?').get(id);
+    const newStylist = await db.prepare('SELECT * FROM stylists WHERE id = ?').get(id);
 
     return NextResponse.json({ success: true, stylist: newStylist });
   } catch (error) {

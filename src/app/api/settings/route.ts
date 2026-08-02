@@ -3,7 +3,7 @@ import db from '@/lib/db';
 
 export async function GET() {
   try {
-    const settings = db.prepare('SELECT * FROM homepage_settings WHERE id = ?').get('homepage');
+    const settings = await db.prepare('SELECT * FROM homepage_settings WHERE id = ?').get('homepage');
     if (!settings) {
       return NextResponse.json({ error: 'Settings not found' }, { status: 404 });
     }
@@ -19,7 +19,7 @@ export async function PUT(request: Request) {
     const body = await request.json();
     
     // Validate if settings exists
-    const existing = db.prepare('SELECT id FROM homepage_settings WHERE id = ?').get('homepage');
+    const existing = await db.prepare('SELECT id FROM homepage_settings WHERE id = ?').get('homepage');
     
     if (!existing) {
       return NextResponse.json({ error: 'Settings row not initialized' }, { status: 404 });
@@ -55,10 +55,10 @@ export async function PUT(request: Request) {
     values.push('homepage');
 
     const query = `UPDATE homepage_settings SET ${updates.join(', ')} WHERE id = ?`;
-    db.prepare(query).run(...values);
+    await db.prepare(query).run(...values);
 
     // Fetch the updated settings
-    const updatedSettings = db.prepare('SELECT * FROM homepage_settings WHERE id = ?').get('homepage');
+    const updatedSettings = await db.prepare('SELECT * FROM homepage_settings WHERE id = ?').get('homepage');
 
     return NextResponse.json({ success: true, settings: updatedSettings });
   } catch (error) {

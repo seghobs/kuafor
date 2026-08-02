@@ -3,7 +3,7 @@ import db from '@/lib/db';
 
 export async function GET() {
   try {
-    const users = db.prepare('SELECT id, name, email, phone, role, balance FROM users').all();
+    const users = await db.prepare('SELECT id, name, email, phone, role, balance FROM users').all();
     return NextResponse.json(users);
   } catch (error) {
     console.error('API Error (GET /api/users):', error);
@@ -24,8 +24,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Geçersiz yükleme tutarı.' }, { status: 400 });
       }
 
-      db.prepare('UPDATE users SET balance = balance + ? WHERE id = ?').run(amount, userId);
-      const updatedUser = db.prepare('SELECT id, name, email, phone, role, balance FROM users WHERE id = ?').get(userId);
+      await db.prepare('UPDATE users SET balance = balance + ? WHERE id = ?').run(amount, userId);
+      const updatedUser = await db.prepare('SELECT id, name, email, phone, role, balance FROM users WHERE id = ?').get(userId);
       return NextResponse.json({ success: true, user: updatedUser });
     }
 
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Geçersiz çekme tutarı.' }, { status: 400 });
       }
 
-      const user = db.prepare('SELECT balance FROM users WHERE id = ?').get(userId) as { balance: number } | undefined;
+      const user = await db.prepare('SELECT balance FROM users WHERE id = ?').get(userId) as { balance: number } | undefined;
       if (!user) {
         return NextResponse.json({ error: 'Kullanıcı bulunamadı.' }, { status: 400 });
       }
@@ -43,8 +43,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Cüzdan bakiyeniz yetersizdir.' }, { status: 400 });
       }
 
-      db.prepare('UPDATE users SET balance = balance - ? WHERE id = ?').run(amount, userId);
-      const updatedUser = db.prepare('SELECT id, name, email, phone, role, balance FROM users WHERE id = ?').get(userId);
+      await db.prepare('UPDATE users SET balance = balance - ? WHERE id = ?').run(amount, userId);
+      const updatedUser = await db.prepare('SELECT id, name, email, phone, role, balance FROM users WHERE id = ?').get(userId);
       return NextResponse.json({ success: true, user: updatedUser });
     }
 
@@ -53,8 +53,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Geçersiz bakiye değeri.' }, { status: 400 });
       }
 
-      db.prepare('UPDATE users SET balance = ? WHERE id = ?').run(balance, userId);
-      const updatedUser = db.prepare('SELECT id, name, email, phone, role, balance FROM users WHERE id = ?').get(userId);
+      await db.prepare('UPDATE users SET balance = ? WHERE id = ?').run(balance, userId);
+      const updatedUser = await db.prepare('SELECT id, name, email, phone, role, balance FROM users WHERE id = ?').get(userId);
       return NextResponse.json({ success: true, user: updatedUser });
     }
 

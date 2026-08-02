@@ -1,13 +1,52 @@
-import Database from 'better-sqlite3';
+import sqlite3 from 'sqlite3';
 import path from 'path';
 
 const dbPath = path.join(process.cwd(), 'data.db');
-const db = new Database(dbPath);
+const sqliteDb = new sqlite3.Database(dbPath);
+
+const db = {
+  prepare(sql: string) {
+    return {
+      all(...params: any[]): Promise<any[]> {
+        return new Promise((resolve, reject) => {
+          sqliteDb.all(sql, params, (err, rows) => {
+            if (err) reject(err);
+            else resolve(rows);
+          });
+        });
+      },
+      get(...params: any[]): Promise<any> {
+        return new Promise((resolve, reject) => {
+          sqliteDb.get(sql, params, (err, row) => {
+            if (err) reject(err);
+            else resolve(row);
+          });
+        });
+      },
+      run(...params: any[]): Promise<{ lastID: any; changes: number }> {
+        return new Promise((resolve, reject) => {
+          sqliteDb.run(sql, params, function(err) {
+            if (err) reject(err);
+            else resolve({ lastID: this.lastID, changes: this.changes });
+          });
+        });
+      }
+    };
+  },
+  exec(sql: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      sqliteDb.exec(sql, (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  }
+};
 
 // Initialize DB schema
-export function initDb() {
+export async function initDb() {
   // Create tables
-  db.exec(`
+  await db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -91,85 +130,84 @@ export function initDb() {
     );
   `);
 
+  // Run migrations
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN site_logo_title TEXT DEFAULT 'GOLD SALON'").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN site_logo_title TEXT DEFAULT 'GOLD SALON'").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN site_logo_image TEXT DEFAULT ''").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN site_logo_image TEXT DEFAULT ''").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE stylists ADD COLUMN image TEXT DEFAULT ''").run();
+    await db.prepare("ALTER TABLE stylists ADD COLUMN image TEXT DEFAULT ''").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN hours_weekdays TEXT DEFAULT '09:00 - 21:00'").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN hours_weekdays TEXT DEFAULT '09:00 - 21:00'").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN hours_saturday TEXT DEFAULT '09:00 - 20:00'").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN hours_saturday TEXT DEFAULT '09:00 - 20:00'").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN hours_sunday TEXT DEFAULT '10:00 - 18:00'").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN hours_sunday TEXT DEFAULT '10:00 - 18:00'").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_wallet_active INTEGER DEFAULT 1").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_wallet_active INTEGER DEFAULT 1").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_chat_active INTEGER DEFAULT 1").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_chat_active INTEGER DEFAULT 1").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_rating_active INTEGER DEFAULT 1").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_rating_active INTEGER DEFAULT 1").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_booking_active INTEGER DEFAULT 1").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_booking_active INTEGER DEFAULT 1").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_holiday_active INTEGER DEFAULT 0").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_holiday_active INTEGER DEFAULT 0").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_sitemap_active INTEGER DEFAULT 1").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_sitemap_active INTEGER DEFAULT 1").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN smtp_host TEXT DEFAULT ''").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN smtp_host TEXT DEFAULT ''").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN smtp_port INTEGER DEFAULT 587").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN smtp_port INTEGER DEFAULT 587").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN smtp_user TEXT DEFAULT ''").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN smtp_user TEXT DEFAULT ''").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN smtp_pass TEXT DEFAULT ''").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN smtp_pass TEXT DEFAULT ''").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN smtp_from TEXT DEFAULT ''").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN smtp_from TEXT DEFAULT ''").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_smtp_active INTEGER DEFAULT 0").run();
+    await db.prepare("ALTER TABLE homepage_settings ADD COLUMN is_smtp_active INTEGER DEFAULT 0").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE users ADD COLUMN reset_code TEXT DEFAULT NULL").run();
+    await db.prepare("ALTER TABLE users ADD COLUMN reset_code TEXT DEFAULT NULL").run();
   } catch (e) {}
   try {
-    db.prepare("ALTER TABLE users ADD COLUMN reset_code_expires INTEGER DEFAULT NULL").run();
+    await db.prepare("ALTER TABLE users ADD COLUMN reset_code_expires INTEGER DEFAULT NULL").run();
+  } catch (e) {}
+  try {
+    await db.prepare("ALTER TABLE users ADD COLUMN balance REAL DEFAULT 0.0").run();
+  } catch (e) {}
+  try {
+    await db.prepare("ALTER TABLE appointments ADD COLUMN paymentMethod TEXT DEFAULT 'Nakit'").run();
+  } catch (e) {}
+  try {
+    await db.prepare("ALTER TABLE appointments ADD COLUMN price INTEGER DEFAULT 0").run();
+  } catch (e) {}
+  try {
+    await db.prepare("ALTER TABLE appointments ADD COLUMN isPaid INTEGER DEFAULT 0").run();
   } catch (e) {}
 
   try {
-    db.prepare("ALTER TABLE users ADD COLUMN balance REAL DEFAULT 0.0").run();
-  } catch (e) {}
-  try {
-    db.prepare("ALTER TABLE appointments ADD COLUMN paymentMethod TEXT DEFAULT 'Nakit'").run();
-  } catch (e) {}
-  try {
-    db.prepare("ALTER TABLE appointments ADD COLUMN price INTEGER DEFAULT 0").run();
-  } catch (e) {}
-
-  try {
-    db.prepare("ALTER TABLE appointments ADD COLUMN isPaid INTEGER DEFAULT 0").run();
-  } catch (e) {}
-
-  try {
-    const tableInfo = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='appointments'").get() as { sql: string } | undefined;
+    const tableInfo = await db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='appointments'").get() as { sql: string } | undefined;
     if (tableInfo && !tableInfo.sql.includes('COMPLETED')) {
-      db.exec(`
+      await db.exec(`
         PRAGMA foreign_keys=OFF;
         CREATE TABLE appointments_dg_tmp (
           id TEXT PRIMARY KEY,
@@ -197,13 +235,8 @@ export function initDb() {
   } catch (e) {}
 
   // Seed default services if empty
-  const serviceCount = db.prepare('SELECT COUNT(*) as count FROM services').get() as { count: number };
+  const serviceCount = await db.prepare('SELECT COUNT(*) as count FROM services').get() as { count: number };
   if (serviceCount.count === 0) {
-    const insertService = db.prepare(`
-      INSERT INTO services (id, name, price, duration, category, description)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `);
-    
     const defaultServices = [
       { id: 's1', name: 'Saç Kesimi & Yıkama', price: 400, duration: 40, category: 'HAIR', description: 'Kişiye özel saç kesimi, yıkama ve stil danışmanlığı.' },
       { id: 's2', name: 'Sakal Tasarımı & Bakım', price: 250, duration: 25, category: 'BEARD', description: 'Ustura ile sakal hattı belirleme, tıraş ve sakal yağı bakımı.' },
@@ -213,44 +246,34 @@ export function initDb() {
       { id: 's6', name: 'Keratin Bakımı & Fön', price: 600, duration: 45, category: 'CARE', description: 'Saçları güçlendiren keratin yüklemesi ve fön uygulaması.' }
     ];
 
-    const transaction = db.transaction(() => {
-      for (const s of defaultServices) {
-        insertService.run(s.id, s.name, s.price, s.duration, s.category, s.description);
-      }
-    });
-    transaction();
+    for (const s of defaultServices) {
+      await db.prepare(`
+        INSERT INTO services (id, name, price, duration, category, description)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(s.id, s.name, s.price, s.duration, s.category, s.description);
+    }
   }
 
   // Seed default stylists if empty
-  const stylistCount = db.prepare('SELECT COUNT(*) as count FROM stylists').get() as { count: number };
+  const stylistCount = await db.prepare('SELECT COUNT(*) as count FROM stylists').get() as { count: number };
   if (stylistCount.count === 0) {
-    const insertStylist = db.prepare(`
-      INSERT INTO stylists (id, name, specialty, rating, gradient)
-      VALUES (?, ?, ?, ?, ?)
-    `);
-
     const defaultStylists = [
       { id: 'st1', name: 'Ahmet Yılmaz', specialty: 'Klasik Kesim & Sakal Tasarımı', rating: 4.9, gradient: 'linear-gradient(135deg, #1f2937, #d4af37)' },
       { id: 'st2', name: 'Can Demir', specialty: 'Modern Kesim & Saç Boyama', rating: 4.8, gradient: 'linear-gradient(135deg, #111827, #c5a059)' },
       { id: 'st3', name: 'Emre Kaya', specialty: 'Premium Cilt & Saç Bakımı', rating: 4.9, gradient: 'linear-gradient(135deg, #374151, #8c6d23)' }
     ];
 
-    const transaction = db.transaction(() => {
-      for (const st of defaultStylists) {
-        insertStylist.run(st.id, st.name, st.specialty, st.rating, st.gradient);
-      }
-    });
-    transaction();
+    for (const st of defaultStylists) {
+      await db.prepare(`
+        INSERT INTO stylists (id, name, specialty, rating, gradient)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(st.id, st.name, st.specialty, st.rating, st.gradient);
+    }
   }
 
   // Seed default users if empty
-  const userCount = db.prepare('SELECT COUNT(*) as count FROM users').get() as { count: number };
+  const userCount = await db.prepare('SELECT COUNT(*) as count FROM users').get() as { count: number };
   if (userCount.count === 0) {
-    const insertUser = db.prepare(`
-      INSERT INTO users (id, name, email, phone, password, role)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `);
-
     const defaultAdmin = {
       id: 'u-admin',
       name: 'Kadir Yılmaz (Yönetici)',
@@ -269,17 +292,27 @@ export function initDb() {
       role: 'customer'
     };
 
-    const transaction = db.transaction(() => {
-      insertUser.run(defaultAdmin.id, defaultAdmin.name, defaultAdmin.email, defaultAdmin.phone, defaultAdmin.password, defaultAdmin.role);
-      insertUser.run(defaultUser.id, defaultUser.name, defaultUser.email, defaultUser.phone, defaultUser.password, defaultUser.role);
-    });
-    transaction();
+    await db.prepare(`
+      INSERT INTO users (id, name, email, phone, password, role)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(defaultAdmin.id, defaultAdmin.name, defaultAdmin.email, defaultAdmin.phone, defaultAdmin.password, defaultAdmin.role);
+
+    await db.prepare(`
+      INSERT INTO users (id, name, email, phone, password, role)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(defaultUser.id, defaultUser.name, defaultUser.email, defaultUser.phone, defaultUser.password, defaultUser.role);
   }
 
   // Seed default settings if empty
-  const settingsCount = db.prepare('SELECT COUNT(*) as count FROM homepage_settings').get() as { count: number };
+  const settingsCount = await db.prepare('SELECT COUNT(*) as count FROM homepage_settings').get() as { count: number };
   if (settingsCount.count === 0) {
-    const insertSettings = db.prepare(`
+    const defaultFeatures = [
+      { id: 'f1', title: 'Hijyen & Güven', description: 'Kullandığımız tüm aletler her tıraştan sonra UV sterilizasyon cihazlarında sterilize edilmektedir.', icon: 'Shield' },
+      { id: 'f2', title: 'Kaliteli Malzeme', description: 'Dünyaca ünlü markaların saç ve sakal bakım şampuanlarını, toniklerini ve waxlarını kullanıyoruz.', icon: 'Award' },
+      { id: 'f3', title: 'Müşteri Memnuniyeti', description: 'Siz salondan %100 mutlu ve yenilenmiş ayrılana kadar işimizi aşkla yapıyoruz.', icon: 'Heart' }
+    ];
+
+    await db.prepare(`
       INSERT INTO homepage_settings (
         id, hero_subtitle, hero_title, hero_description, hero_image_base, hero_image_floating,
         hero_est_year, hero_rating_label, hero_rating_desc,
@@ -289,46 +322,38 @@ export function initDb() {
         contact_subtitle, contact_title, contact_description, contact_address, contact_phone,
         contact_map_title, contact_map_text, contact_map_url
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    const defaultFeatures = [
-      { id: 'f1', title: 'Hijyen & Güven', description: 'Kullandığımız tüm aletler her tıraştan sonra UV sterilizasyon cihazlarında sterilize edilmektedir.', icon: 'Shield' },
-      { id: 'f2', title: 'Kaliteli Malzeme', description: 'Dünyaca ünlü markaların saç ve sakal bakım şampuanlarını, toniklerini ve waxlarını kullanıyoruz.', icon: 'Award' },
-      { id: 'f3', title: 'Müşteri Memnuniyeti', description: 'Siz salondan %100 mutlu ve yenilenmiş ayrılana kadar işimizi aşkla yapıyoruz.', icon: 'Heart' }
-    ];
-
-    db.transaction(() => {
-      insertSettings.run(
-        'homepage',
-        'Kişiselleştirilmiş Lüks Deneyimi',
-        'Tarzınızı Yeniden Tanımlayın.',
-        'Modern teknikler ve klasik ustalıkla harmanlanmış saç tasarımı, sakal tasarımı ve özel bakım seanslarıyla kendinize hak ettiğiniz lüksü hediye edin.',
-        'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=500&q=80',
-        'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=400&q=80',
-        'EST. 2018',
-        '4.9/5 Müşteri Puanı',
-        '1000\'den fazla mutlu müşteri ve kusursuz geri bildirim.',
-        'Hizmet Skalamız',
-        'Sizin İçin Seçtiklerimiz',
-        'Tüm işlemlerimizde dünya standartlarında lüks bakım ürünleri ve profesyonel ekipmanlar kullanılmaktadır.',
-        'Ustalarımız',
-        'Saç Tasarım Uzmanlarımız',
-        'Her biri kendi alanında uzman, tarzınızı en iyi şekilde analiz edip uygulayan stilistlerimizle tanışın.',
-        JSON.stringify(defaultFeatures),
-        'Bizi Bulun',
-        'İletişim & Konum',
-        'İstanbul Beşiktaş\'ın en gözde yerinde bulunan salonumuza kolayca ulaşabilirsiniz. Araçlarınız için otopark hizmetimiz mevcuttur.',
-        'Nispetiye Cad. No: 42, Beşiktaş, İstanbul',
-        '+90 (212) 555 55 55',
-        'Harita Görünümü',
-        'Beşiktaş, Nispetiye Caddesi üzerinde merkezi konumda.',
-        'https://maps.google.com'
-      );
-    })();
+    `).run(
+      'homepage',
+      'Kişiselleştirilmiş Lüks Deneyimi',
+      'Tarzınızı Yeniden Tanımlayın.',
+      'Modern teknikler ve klasik ustalıkla harmanlanmış saç tasarımı, sakal tasarımı ve özel bakım seanslarıyla kendinize hak ettiğiniz lüksü hediye edin.',
+      'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=500&q=80',
+      'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=400&q=80',
+      'EST. 2018',
+      '4.9/5 Müşteri Puanı',
+      '1000\'den fazla mutlu müşteri ve kusursuz geri bildirim.',
+      'Hizmet Skalamız',
+      'Sizin İçin Seçtiklerimiz',
+      'Tüm işlemlerimizde dünya standartlarında lüks bakım ürünleri ve profesyonel ekipmanlar kullanılmaktadır.',
+      'Ustalarımız',
+      'Saç Tasarım Uzmanlarımız',
+      'Her biri kendi alanında uzman, tarzınızı en iyi şekilde analiz edip uygulayan stilistlerimizle tanışın.',
+      JSON.stringify(defaultFeatures),
+      'Bizi Bulun',
+      'İletişim & Konum',
+      'İstanbul Beşiktaş\'ın en gözde yerinde bulunan salonumuza kolayca ulaşabilirsiniz. Araçlarınız için otopark hizmetimiz mevcuttur.',
+      'Nispetiye Cad. No: 42, Beşiktaş, İstanbul',
+      '+90 (212) 555 55 55',
+      'Harita Görünümü',
+      'Beşiktaş, Nispetiye Caddesi üzerinde merkezi konumda.',
+      'https://maps.google.com'
+    );
   }
 }
 
 // Call initDb immediately to ensure tables and seeding are complete
-initDb();
+initDb().catch((err) => {
+  console.error('Database initialization failed:', err);
+});
 
 export default db;

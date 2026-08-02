@@ -10,7 +10,7 @@ export async function POST(req: Request) {
 
     const normalizedIdentifier = identifier.toLowerCase().trim();
     
-    const user = db.prepare(`
+    const user = await db.prepare(`
       SELECT * FROM users 
       WHERE (LOWER(email) = ? OR TRIM(phone) = ?) AND password = ?
     `).get(normalizedIdentifier, normalizedIdentifier, password) as any;

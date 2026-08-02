@@ -12,13 +12,13 @@ export async function POST(req: Request) {
     const normalizedPhone = phone.trim();
 
     // Check if email already exists
-    const existingEmail = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(normalizedEmail);
+    const existingEmail = await db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(normalizedEmail);
     if (existingEmail) {
       return NextResponse.json({ success: false, error: 'Bu e-posta adresi zaten kullanımda.' }, { status: 400 });
     }
 
     // Check if phone already exists
-    const existingPhone = db.prepare('SELECT id FROM users WHERE TRIM(phone) = ?').get(normalizedPhone);
+    const existingPhone = await db.prepare('SELECT id FROM users WHERE TRIM(phone) = ?').get(normalizedPhone);
     if (existingPhone) {
       return NextResponse.json({ success: false, error: 'Bu telefon numarası zaten kullanımda.' }, { status: 400 });
     }
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       role: role || 'customer'
     };
 
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO users (id, name, email, phone, password, role)
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(newUser.id, newUser.name, newUser.email, newUser.phone, newUser.password, newUser.role);

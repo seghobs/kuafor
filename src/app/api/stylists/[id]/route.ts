@@ -11,18 +11,18 @@ export async function PATCH(
     const { name, specialty, rating, gradient, image } = body;
 
     // Verify if stylist exists
-    const stylist = db.prepare('SELECT * FROM stylists WHERE id = ?').get(id);
+    const stylist = await db.prepare('SELECT * FROM stylists WHERE id = ?').get(id);
     if (!stylist) {
       return NextResponse.json({ error: 'Stylist not found' }, { status: 404 });
     }
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE stylists
       SET name = ?, specialty = ?, rating = ?, gradient = ?, image = ?
       WHERE id = ?
     `).run(name, specialty, parseFloat(rating), gradient, image, id);
 
-    const updatedStylist = db.prepare('SELECT * FROM stylists WHERE id = ?').get(id);
+    const updatedStylist = await db.prepare('SELECT * FROM stylists WHERE id = ?').get(id);
 
     return NextResponse.json({ success: true, stylist: updatedStylist });
   } catch (error) {
@@ -39,13 +39,13 @@ export async function DELETE(
     const { id } = await params;
 
     // Check if stylist exists
-    const stylist = db.prepare('SELECT * FROM stylists WHERE id = ?').get(id);
+    const stylist = await db.prepare('SELECT * FROM stylists WHERE id = ?').get(id);
     if (!stylist) {
       return NextResponse.json({ error: 'Stylist not found' }, { status: 404 });
     }
 
     // Check if there are appointments referencing this stylist
-    const appointmentsCount = db.prepare('SELECT COUNT(*) as count FROM appointments WHERE stylistId = ? AND status != ?').get(id, 'CANCELLED') as { count: number };
+    const appointmentsCount = await db.prepare('SELECT COUNT(*) as count FROM appointments WHERE stylistId = ? AND status != ?').get(id, 'CANCELLED') as { count: number };
     
     if (appointmentsCount && appointmentsCount.count > 0) {
       return NextResponse.json({
@@ -53,7 +53,7 @@ export async function DELETE(
       }, { status: 400 });
     }
 
-    db.prepare('DELETE FROM stylists WHERE id = ?').run(id);
+    await db.prepare('DELETE FROM stylists WHERE id = ?').run(id);
 
     return NextResponse.json({ success: true, message: 'Stylist deleted successfully' });
   } catch (error) {

@@ -10,7 +10,7 @@ export async function POST(req: Request) {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
-    const user = db.prepare('SELECT id, name FROM users WHERE LOWER(email) = ?').get(normalizedEmail) as { id: string; name: string } | undefined;
+    const user = await db.prepare('SELECT id, name FROM users WHERE LOWER(email) = ?').get(normalizedEmail) as { id: string; name: string } | undefined;
 
     if (!user) {
       return NextResponse.json({ error: 'Bu e-posta adresine kayıtlı bir kullanıcı bulunamadı.' }, { status: 404 });
@@ -21,10 +21,10 @@ export async function POST(req: Request) {
     const expires = Date.now() + 15 * 60 * 1000; // 15 minutes expiration
 
     // Save in DB
-    db.prepare('UPDATE users SET reset_code = ?, reset_code_expires = ? WHERE id = ?').run(resetCode, expires, user.id);
+    await db.prepare('UPDATE users SET reset_code = ?, reset_code_expires = ? WHERE id = ?').run(resetCode, expires, user.id);
 
     // Get settings to check if SMTP is active
-    const settings = db.prepare('SELECT is_smtp_active FROM homepage_settings WHERE id = ?').get('homepage') as { is_smtp_active?: number } | undefined;
+    const settings = await db.prepare('SELECT is_smtp_active FROM homepage_settings WHERE id = ?').get('homepage') as { is_smtp_active?: number } | undefined;
     const isSmtpActive = settings?.is_smtp_active === 1;
 
     let sent = false;

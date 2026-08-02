@@ -12,7 +12,7 @@ interface MailSettings {
 
 export async function sendMail(to: string, subject: string, html: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const settings = db.prepare('SELECT smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from, is_smtp_active FROM homepage_settings WHERE id = ?').get('homepage') as MailSettings | undefined;
+    const settings = await db.prepare('SELECT smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from, is_smtp_active FROM homepage_settings WHERE id = ?').get('homepage') as MailSettings | undefined;
 
     if (!settings || settings.is_smtp_active !== 1) {
       console.warn('Mail sending requested but SMTP is not active.');

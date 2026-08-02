@@ -11,10 +11,10 @@ export async function POST(req: Request) {
     }
 
     // Get all customer users from the DB
-    const users = db.prepare('SELECT email, name FROM users WHERE role = "customer"').all() as { email: string; name: string }[];
+    const users = await db.prepare('SELECT email, name FROM users WHERE role = "customer"').all() as { email: string; name: string }[];
 
     // Check if SMTP is active
-    const settings = db.prepare('SELECT is_smtp_active FROM homepage_settings WHERE id = ?').get('homepage') as { is_smtp_active?: number } | undefined;
+    const settings = await db.prepare('SELECT is_smtp_active FROM homepage_settings WHERE id = ?').get('homepage') as { is_smtp_active?: number } | undefined;
     const isSmtpActive = settings?.is_smtp_active === 1;
 
     if (!isSmtpActive) {

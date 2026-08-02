@@ -11,18 +11,18 @@ export async function PATCH(
     const { name, price, duration, category, description } = body;
 
     // Verify if service exists
-    const service = db.prepare('SELECT * FROM services WHERE id = ?').get(id);
+    const service = await db.prepare('SELECT * FROM services WHERE id = ?').get(id);
     if (!service) {
       return NextResponse.json({ error: 'Service not found' }, { status: 404 });
     }
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE services
       SET name = ?, price = ?, duration = ?, category = ?, description = ?
       WHERE id = ?
     `).run(name, price, duration, category, description, id);
 
-    const updatedService = db.prepare('SELECT * FROM services WHERE id = ?').get(id);
+    const updatedService = await db.prepare('SELECT * FROM services WHERE id = ?').get(id);
 
     return NextResponse.json({ success: true, service: updatedService });
   } catch (error) {
@@ -39,13 +39,13 @@ export async function DELETE(
     const { id } = await params;
 
     // Check if service exists
-    const service = db.prepare('SELECT * FROM services WHERE id = ?').get(id);
+    const service = await db.prepare('SELECT * FROM services WHERE id = ?').get(id);
     if (!service) {
       return NextResponse.json({ error: 'Service not found' }, { status: 404 });
     }
 
     // Check if there are appointments referencing this service
-    const appointmentsCount = db.prepare('SELECT COUNT(*) as count FROM appointments WHERE serviceId = ? AND status != ?').get(id, 'CANCELLED') as { count: number };
+    const appointmentsCount = await db.prepare('SELECT COUNT(*) as count FROM appointments WHERE serviceId = ? AND status != ?').get(id, 'CANCELLED') as { count: number };
     
     if (appointmentsCount && appointmentsCount.count > 0) {
       return NextResponse.json({
@@ -53,7 +53,7 @@ export async function DELETE(
       }, { status: 400 });
     }
 
-    db.prepare('DELETE FROM services WHERE id = ?').run(id);
+    await db.prepare('DELETE FROM services WHERE id = ?').run(id);
 
     return NextResponse.json({ success: true, message: 'Service deleted successfully' });
   } catch (error) {

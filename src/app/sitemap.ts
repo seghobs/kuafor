@@ -5,7 +5,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://kuafor-degisim.com';
 
   try {
-    const settings = db.prepare('SELECT is_sitemap_active FROM homepage_settings WHERE id = ?').get('homepage') as { is_sitemap_active?: number } | undefined;
+    const settings = await db.prepare('SELECT is_sitemap_active FROM homepage_settings WHERE id = ?').get('homepage') as { is_sitemap_active?: number } | undefined;
     
     // If sitemap module is disabled, return empty sitemap (no pages indexed)
     if (settings && settings.is_sitemap_active === 0) {
